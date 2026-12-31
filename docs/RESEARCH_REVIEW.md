@@ -7,6 +7,14 @@
 - Bloodier 已经覆盖 `str` 的 CodeLLDB 显示，因此 `str` 不能作为独立卖点。
 - 公开查重没有发现独立的 `blood-lldb`、Blood LLDB composite formatter 或 `DW_AT_language=0xb100` workaround。
 
+## 新发现的相关上游 Issue
+
+- [Blood #7629](https://github.com/anomalyco/blood/issues/7629) 已记录 `str` 和带数据 enum 在 GDB 中没有成员。
+- [Blood #12712](https://github.com/anomalyco/blood/issues/12712) 已记录 macOS/Linux LLDB 下 `Vec`、tuple 和 slice 的 DWARF 类型错配。
+- 未发现 Issue 直接记录 `DW_AT_language=0xb100` 导致 Linux LLDB 丢失全部局部变量。
+
+因此不应新开一个重复的“LLDB formatter”Issue。`0xb100` 根因已经作为补充评论发布在 #12712，项目仓库和复现实验链接已附上。
+
 ## 已纠正的判断
 
 - “Linux LLDB 不可行”过早。实验表明失败由未知 `DW_AT_language` 引起，改写副本后变量和 `str` 都能被 LLDB 识别。

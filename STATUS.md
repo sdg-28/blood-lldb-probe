@@ -42,6 +42,8 @@
 
 项目不再宣称 `str` formatter 空白，也不再宣称自动跨平台 patch。Bloodier 已覆盖 `str`，当前差异化定位是独立的复合类型 formatter、CLI/lldb-dap 复用，以及 Linux ELF 的显式 DWARF language workaround。公开查重暂未发现同类独立项目，但该判断仍应随 Bloodier、Blood 官方和 GitHub 上游更新复核。
 
+已核对官方相关 Issue。#7629 覆盖 `str`/带数据 enum 无成员，#12712 覆盖 `Vec`/tuple/slice 的 DWARF 类型错配。没有发现 `DW_AT_language=0xb100` 的直接报告，已将根因作为补充评论发布到 [#12712](https://github.com/anomalyco/blood/issues/12712)。
+
 ## 决策门禁
 
 - 若 `macos-15` 可稳定暴露局部变量并读出原始字节，项目收窄并进入阶段二（macOS + CodeLLDB / `lldb-dap` 复合类型 formatter）；

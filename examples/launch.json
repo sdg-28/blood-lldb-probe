@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "lldb",
+      "request": "launch",
+      "name": "Debug Blood",
+      "program": "${workspaceFolder}/target/blood_lldb_probe",
+      "cwd": "${workspaceFolder}",
+      "initCommands": [
+        "command script import ${workspaceFolder}/blood_lldb.py",
+        "blood-lldb-status"
+      ]
+    }
+  ]
+}

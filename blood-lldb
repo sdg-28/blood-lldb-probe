@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+case "${1:-}" in
+  prepare)
+    shift
+    exec python3 "$root/blood_lldb_prepare.py" "$@"
+    ;;
+  *)
+    echo "usage: blood-lldb prepare INPUT_ELF OUTPUT_ELF" >&2
+    exit 2
+    ;;
+esac

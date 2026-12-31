@@ -1,0 +1,4 @@
+command script import /absolute/path/to/blood_lldb.py
+blood-lldb-status
+# Select a profile only after the probe verifies it:
+# blood-lldb-layout blood-0.0.25-0.0.26

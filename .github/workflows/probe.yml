@@ -1,0 +1,49 @@
+name: blood-lldb-probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      blood_version:
+        description: "Blood release version (e.g. 0.0.28 or 0.0.26)"
+        required: true
+        default: "0.0.28"
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blood ${{ inputs.blood_version }}
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version "${{ inputs.blood_version }}"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Install Clang & LLDB 18 on Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lldb-18 llvm-18
+
+      - name: Run Blood LLDB Probe
+        run: |
+          set -o pipefail
+          LLDB_BIN="$(command -v lldb-18 || command -v lldb)"
+          DWARFDUMP_BIN="$(command -v llvm-dwarfdump-18 || command -v llvm-dwarfdump || command -v dwarfdump || true)"
+          echo "Runner: ${{ matrix.os }}"
+          "$LLDB_BIN" --version
+          BLOOD_BIN="$(command -v blood)" \
+          LLDB_BIN="$LLDB_BIN" \
+          DWARFDUMP_BIN="$DWARFDUMP_BIN" \
+            bash ./run_probe.sh | tee "probe-${{ matrix.os }}-${{ inputs.blood_version }}.log"
+
+      - name: Upload Probe Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-log-${{ matrix.os }}-${{ inputs.blood_version }}
+          path: probe-${{ matrix.os }}-${{ inputs.blood_version }}.log

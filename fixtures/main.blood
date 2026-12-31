@@ -1,0 +1,12 @@
+namespace blood_lldb_probe
+
+pub fn main() {
+    let short_text = "short"
+    let long_text = "this string is longer than the inline representation"
+    blood_lldb_breakpoint(short_text, long_text)
+}
+
+fn blood_lldb_breakpoint(short_text: str, long_text: str) {
+    let _keep_short = short_text
+    let _keep_long = long_text
+}

@@ -36,6 +36,21 @@ BLOOD_BIN=/path/to/blood LLDB_BIN=lldb ./run_probe.sh
 
 项目计划见 [`PROJECT_PLAN.md`](PROJECT_PLAN.md)。`blood_lldb.py` 当前采用 fail-closed 策略，未验证布局不会自动读取复合类型。Linux 原始 ELF 的局部变量无法通过 LLDB 暴露，修正 `DW_AT_language` 的副本可以正常显示变量。
 
+### 调试信息一致性夹具
+
+`conformance/` 夹具覆盖 `str`、`Vec`、tuple、slice、带数据 enum 和 `Option`。在 WSL 或 CI 中运行：
+
+```bash
+BLOOD_CC=/usr/bin/clang-18 \
+  python3 scripts/run_conformance.py \
+    --blood ~/.blood/bin/blood \
+    --lldb lldb-18 \
+    --dwarfdump llvm-dwarfdump-18 \
+    --output conformance-report.json
+```
+
+结果摘要见 [`docs/CONFORMANCE_FINDINGS.md`](docs/CONFORMANCE_FINDINGS.md)。当前独立的 `DW_AT_language=0xb100` 报告是 [anomalyco/blood#13589](https://github.com/anomalyco/blood/issues/13589)。
+
 ### 准备调试副本
 
 ```bash

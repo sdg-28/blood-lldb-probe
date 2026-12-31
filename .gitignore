@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 fixtures/probe.out
+fixtures/probe
 fixtures/target/
 tools/
 fixtures/probe.c11.out

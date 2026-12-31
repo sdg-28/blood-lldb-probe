@@ -33,6 +33,7 @@ def main():
     parser.add_argument("--blood", required=True)
     parser.add_argument("--lldb", default="lldb")
     parser.add_argument("--dwarfdump", default="llvm-dwarfdump")
+    parser.add_argument("--gdb", default=None)
     parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("conformance-report.json"))
     args = parser.parse_args()
     root = pathlib.Path(__file__).resolve().parents[1] / "conformance"
@@ -52,6 +53,16 @@ def main():
             "-o", "quit",
         ]
         report["steps"].append(run(lldb_commands, root))
+        if args.gdb:
+            gdb_commands = [
+                args.gdb, "-q", "-batch", str(binary),
+                "-ex", "break main.blood:20",
+                "-ex", "run",
+                "-ex", "info locals",
+                "-ex", "print tuple_b",
+                "-ex", "quit",
+            ]
+            report["steps"].append(run(gdb_commands, root))
         if os.name != "nt":
             prepared = root / "conformance.prepared.out"
             patched = patch_elf_dwarf_language(binary, prepared)
@@ -64,6 +75,19 @@ def main():
                 "-o", "quit",
             ]
             report["steps"].append(run(prepared_commands, root))
+        release = root / "conformance.release.out"
+        release_prepared = root / "conformance.release.prepared.out"
+        report["steps"].append(run([args.blood, "build", "--release", "--symbols", "-o", str(release)], root))
+        if release.exists() and os.name != "nt":
+            patch_elf_dwarf_language(release, release_prepared)
+            release_commands = [
+                args.lldb, "--batch", str(release_prepared),
+                "-o", "breakpoint set --file main.blood --line 20",
+                "-o", "run",
+                "-o", "frame variable",
+                "-o", "quit",
+            ]
+            report["steps"].append(run(release_commands, root))
     prepared_step = report["steps"][-1] if report.get("prepared_compile_units") else None
     report["invariants"] = {
         "raw_language_unknown": any("DW_AT_language\t(0xb100)" in step.get("stdout", "") for step in report["steps"]),
@@ -71,6 +95,10 @@ def main():
         "prepared_frame_has_tuple": bool(prepared_step and "(tuple) tuple_b" in prepared_step.get("stdout", "")),
         "prepared_frame_has_opaque_enum": bool(prepared_step and "(Shape) shape = {}" in prepared_step.get("stdout", "")),
         "prepared_frame_has_opaque_option": bool(prepared_step and "(Option_u64) maybe = {}" in prepared_step.get("stdout", "")),
+        "release_build_passed": any("--release" in step.get("command", []) and step.get("returncode") == 0 for step in report["steps"]),
+        "release_frame_has_variables": any("conformance.release.prepared.out" in " ".join(step.get("command", [])) and "(Vec_u64) nums" in step.get("stdout", "") for step in report["steps"]),
+        "gdb_frame_has_variables": any(step.get("command", [None])[0] == args.gdb and "words =" in step.get("stdout", "") for step in report["steps"] if args.gdb),
+        "gdb_tuple_preserves_f64": any(step.get("command", [None])[0] == args.gdb and "tuple_b = {0 = 1.5, 1 = 2}" in step.get("stdout", "") for step in report["steps"] if args.gdb),
     }
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(args.output)

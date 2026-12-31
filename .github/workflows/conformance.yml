@@ -24,7 +24,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lldb-18 llvm-18
+          sudo apt-get install -y clang-18 lldb-18 llvm-18 gdb
       - name: Run conformance
         run: |
           set -o pipefail
@@ -33,6 +33,7 @@ jobs:
               --blood "$(command -v blood)" \
               --lldb "$(command -v lldb-18 || command -v lldb)" \
               --dwarfdump "$(command -v llvm-dwarfdump-18 || command -v llvm-dwarfdump || command -v dwarfdump)" \
+              --gdb "$(command -v gdb || true)" \
               --output "conformance-${{ matrix.os }}.json"
       - name: Upload conformance report
         if: always()

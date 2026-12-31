@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Run the debug-info fixture and emit a small machine-readable report."""
+
+import argparse
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+from patch_dwarf_lang import patch_elf_dwarf_language
+
+
+def run(command, cwd, *, max_output=120000):
+    completed = subprocess.run(command, cwd=cwd, text=True, capture_output=True)
+    return {
+        "command": command,
+        "returncode": completed.returncode,
+        "stdout": completed.stdout[-max_output:],
+        "stderr": completed.stderr[-max_output:],
+    }
+
+
+def summarize_dwarfdump(output):
+    needles = ("DW_AT_language", "DW_AT_name", "DW_AT_type", "DW_TAG_variable",
+               "DW_TAG_structure_type", "DW_TAG_enumeration_type", "DW_TAG_array_type")
+    return "\n".join(line for line in output.splitlines()
+                       if any(needle in line for needle in needles))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--blood", required=True)
+    parser.add_argument("--lldb", default="lldb")
+    parser.add_argument("--dwarfdump", default="llvm-dwarfdump")
+    parser.add_argument("--output", type=pathlib.Path, default=pathlib.Path("conformance-report.json"))
+    args = parser.parse_args()
+    root = pathlib.Path(__file__).resolve().parents[1] / "conformance"
+    binary = root / "conformance.out"
+    report = {"fixture": str(root), "steps": []}
+    report["steps"].append(run([args.blood, "check"], root))
+    report["steps"].append(run([args.blood, "build", "--dev", "--symbols", "-o", str(binary)], root))
+    if binary.exists():
+        dwarfdump = run([args.dwarfdump, "--debug-info", str(binary)], root)
+        dwarfdump["stdout"] = summarize_dwarfdump(dwarfdump["stdout"])
+        report["steps"].append(dwarfdump)
+        lldb_commands = [
+            args.lldb, "--batch", str(binary),
+            "-o", "breakpoint set --file main.blood --line 20",
+            "-o", "run",
+            "-o", "frame variable",
+            "-o", "quit",
+        ]
+        report["steps"].append(run(lldb_commands, root))
+        if os.name != "nt":
+            prepared = root / "conformance.prepared.out"
+            patched = patch_elf_dwarf_language(binary, prepared)
+            report["prepared_compile_units"] = len(patched)
+            prepared_commands = [
+                args.lldb, "--batch", str(prepared),
+                "-o", "breakpoint set --file main.blood --line 20",
+                "-o", "run",
+                "-o", "frame variable -T words nums points tuple_a tuple_b slice_nums slice_points shape maybe",
+                "-o", "quit",
+            ]
+            report["steps"].append(run(prepared_commands, root))
+    prepared_step = report["steps"][-1] if report.get("prepared_compile_units") else None
+    report["invariants"] = {
+        "raw_language_unknown": any("DW_AT_language\t(0xb100)" in step.get("stdout", "") for step in report["steps"]),
+        "prepared_frame_has_vec": bool(prepared_step and "(Vec_u64) nums" in prepared_step.get("stdout", "")),
+        "prepared_frame_has_tuple": bool(prepared_step and "(tuple) tuple_b" in prepared_step.get("stdout", "")),
+        "prepared_frame_has_opaque_enum": bool(prepared_step and "(Shape) shape = {}" in prepared_step.get("stdout", "")),
+        "prepared_frame_has_opaque_option": bool(prepared_step and "(Option_u64) maybe = {}" in prepared_step.get("stdout", "")),
+    }
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(args.output)
+    if any(step["returncode"] != 0 for step in report["steps"][:2]):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

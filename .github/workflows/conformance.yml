@@ -1,0 +1,42 @@
+name: blood-debug-info-conformance
+
+on:
+  workflow_dispatch:
+    inputs:
+      blood_version:
+        required: true
+        default: "0.0.28"
+
+jobs:
+  conformance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blood
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh | sh -s -- --version "${{ inputs.blood_version }}"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Install Linux tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lldb-18 llvm-18
+      - name: Run conformance
+        run: |
+          set -o pipefail
+          BLOOD_CC="$(command -v clang-18 || command -v clang || true)" \
+            python3 scripts/run_conformance.py \
+              --blood "$(command -v blood)" \
+              --lldb "$(command -v lldb-18 || command -v lldb)" \
+              --dwarfdump "$(command -v llvm-dwarfdump-18 || command -v llvm-dwarfdump || command -v dwarfdump)" \
+              --output "conformance-${{ matrix.os }}.json"
+      - name: Upload conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-${{ matrix.os }}-${{ inputs.blood_version }}
+          path: conformance-${{ matrix.os }}.json

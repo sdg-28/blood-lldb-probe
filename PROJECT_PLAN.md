@@ -52,3 +52,4 @@ Ubuntu WSL 对照实验已证明 `DW_AT_language=0xb100` 是 LLDB 变量不可�
 - LLVM IR 指纹：`python scripts/extract_ir_fingerprint.py <ir-dir>`
 - CodeLLDB 配置：`examples/launch.json`
 - CLI LLDB 配置：`examples/lldbinit`
+- Bug hunting 计划：`docs/BUG_HUNTING.md`

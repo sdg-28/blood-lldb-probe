@@ -76,6 +76,14 @@ def main():
                 "-o", "quit",
             ]
             report["steps"].append(run(prepared_commands, root))
+            lifetime_commands = [
+                args.lldb, "--batch", str(prepared),
+                "-o", "breakpoint set --file main.blood --line 40",
+                "-o", "run",
+                "-o", "frame variable",
+                "-o", "quit",
+            ]
+            report["steps"].append(run(lifetime_commands, root))
         release = root / "conformance.release.out"
         release_prepared = root / "conformance.release.prepared.out"
         report["steps"].append(run([args.blood, "build", "--release", "--symbols", "-o", str(release)], root))
@@ -101,6 +109,7 @@ def main():
         "release_frame_has_variables": any("conformance.release.prepared.out" in " ".join(step.get("command", [])) and "(Vec_u64) nums" in step.get("stdout", "") for step in report["steps"]),
         "gdb_frame_has_variables": any(step.get("command", [None])[0] == args.gdb and "words =" in step.get("stdout", "") for step in report["steps"] if args.gdb),
         "gdb_tuple_preserves_f64": any(step.get("command", [None])[0] == args.gdb and "tuple_b = {0 = 1.5, 1 = 2}" in step.get("stdout", "") for step in report["steps"] if args.gdb),
+        "lifetime_frame_keeps_text_in_scope": any("main.blood --line 40" in " ".join(step.get("command", [])) and "(str) text" in step.get("stdout", "") for step in report["steps"]),
     }
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(args.output)

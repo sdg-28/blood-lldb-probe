@@ -11,6 +11,7 @@ The first fixture was run on Ubuntu 22.04 x86_64 with Blood 0.0.28, clang-18 and
 - `Vec_u64` and `Vec_Point` both display the inner pointer as `str *`, matching official issue [#12712](https://github.com/anomalyco/blood/issues/12712).
 - Both tuples display their fields as unsigned integers, including the `f64` field, matching the tuple follow-up in [#12712](https://github.com/anomalyco/blood/issues/12712).
 - `Shape` and `Option_u64` have opaque `{}` members, matching [#7629](https://github.com/anomalyco/blood/issues/7629).
+- A variable whose last use precedes the breakpoint remains in the DWARF scope and is readable at the later breakpoint. This is a baseline for a future freed-object probe, not yet a new bug report.
 
 ## Reporting decision
 

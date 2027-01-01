@@ -27,5 +27,15 @@ fn debug_values() -> u64 {
 
 pub fn main() -> u8 {
     let total = debug_values()
+    let probe = lifetime_values()
+    let _ = probe
     if total == 17u64 { 0u8 } else { 1u8 }
+}
+
+fn lifetime_values() -> u64 {
+    let text: str = "lifetime probe string"
+    let length = text.len()
+    let consumed = length.black_box()
+    let marker = consumed + 1u64
+    marker.black_box()
 }

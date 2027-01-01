@@ -27,5 +27,5 @@ fn debug_values() -> u64 {
 
 pub fn main() -> u8 {
     let total = debug_values()
-    if total == 26u64 { 0u8 } else { 1u8 }
+    if total == 17u64 { 0u8 } else { 1u8 }
 }

@@ -25,6 +25,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang-18 lldb-18 llvm-18 gdb
+      - name: Install macOS LLVM tools
+        if: runner.os == 'macOS'
+        run: |
+          brew install llvm
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
       - name: Run conformance
         run: |
           set -o pipefail

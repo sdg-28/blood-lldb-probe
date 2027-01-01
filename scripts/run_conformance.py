@@ -63,7 +63,8 @@ def main():
                 "-ex", "quit",
             ]
             report["steps"].append(run(gdb_commands, root))
-        if os.name != "nt":
+        is_elf = binary.read_bytes()[:4] == b"\x7fELF"
+        if is_elf:
             prepared = root / "conformance.prepared.out"
             patched = patch_elf_dwarf_language(binary, prepared)
             report["prepared_compile_units"] = len(patched)
@@ -71,14 +72,14 @@ def main():
                 args.lldb, "--batch", str(prepared),
                 "-o", "breakpoint set --file main.blood --line 20",
                 "-o", "run",
-                "-o", "frame variable -T words nums points tuple_a tuple_b slice_nums slice_points shape maybe",
+                "-o", "frame variable",
                 "-o", "quit",
             ]
             report["steps"].append(run(prepared_commands, root))
         release = root / "conformance.release.out"
         release_prepared = root / "conformance.release.prepared.out"
         report["steps"].append(run([args.blood, "build", "--release", "--symbols", "-o", str(release)], root))
-        if release.exists() and os.name != "nt":
+        if release.exists() and release.read_bytes()[:4] == b"\x7fELF":
             patch_elf_dwarf_language(release, release_prepared)
             release_commands = [
                 args.lldb, "--batch", str(release_prepared),
@@ -88,7 +89,8 @@ def main():
                 "-o", "quit",
             ]
             report["steps"].append(run(release_commands, root))
-    prepared_step = report["steps"][-1] if report.get("prepared_compile_units") else None
+    prepared_step = next((step for step in report["steps"]
+                          if "conformance.prepared.out" in " ".join(step.get("command", []))), None)
     report["invariants"] = {
         "raw_language_unknown": any("DW_AT_language\t(0xb100)" in step.get("stdout", "") for step in report["steps"]),
         "prepared_frame_has_vec": bool(prepared_step and "(Vec_u64) nums" in prepared_step.get("stdout", "")),

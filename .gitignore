@@ -10,4 +10,6 @@ conformance/conformance.out
 conformance/conformance.prepared.out
 conformance/conformance.release.out
 conformance/conformance.release.prepared.out
+conformance/lifetime.out
+conformance/lifetime.prepared.out
 conformance-report*.json

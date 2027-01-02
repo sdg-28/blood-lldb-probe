@@ -7,6 +7,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import re
 
 from patch_dwarf_lang import patch_elf_dwarf_language
 
@@ -39,12 +40,15 @@ def main():
     root = pathlib.Path(__file__).resolve().parents[1] / "conformance"
     binary = root / "conformance.out"
     report = {"fixture": str(root), "steps": []}
-    report["steps"].append(run([args.blood, "check"], root))
-    report["steps"].append(run([args.blood, "build", "--dev", "--symbols", "-o", str(binary)], root))
+    def named(name, result):
+        result["name"] = name
+        return result
+    report["steps"].append(named("blood_check", run([args.blood, "check"], root)))
+    report["steps"].append(named("blood_dev_build", run([args.blood, "build", "--dev", "--symbols", "-o", str(binary)], root)))
     if binary.exists():
         dwarfdump = run([args.dwarfdump, "--debug-info", str(binary)], root)
         dwarfdump["stdout"] = summarize_dwarfdump(dwarfdump["stdout"])
-        report["steps"].append(dwarfdump)
+        report["steps"].append(named("dwarfdump", dwarfdump))
         lldb_commands = [
             args.lldb, "--batch", str(binary),
             "-o", "breakpoint set --file main.blood --line 20",
@@ -52,7 +56,7 @@ def main():
             "-o", "frame variable",
             "-o", "quit",
         ]
-        report["steps"].append(run(lldb_commands, root))
+        report["steps"].append(named("lldb_raw", run(lldb_commands, root)))
         if args.gdb:
             gdb_commands = [
                 args.gdb, "-q", "-batch", str(binary),
@@ -62,7 +66,7 @@ def main():
                 "-ex", "print tuple_b",
                 "-ex", "quit",
             ]
-            report["steps"].append(run(gdb_commands, root))
+            report["steps"].append(named("gdb_raw", run(gdb_commands, root)))
         is_elf = binary.read_bytes()[:4] == b"\x7fELF"
         if is_elf:
             prepared = root / "conformance.prepared.out"
@@ -75,7 +79,7 @@ def main():
                 "-o", "frame variable",
                 "-o", "quit",
             ]
-            report["steps"].append(run(prepared_commands, root))
+            report["steps"].append(named("lldb_prepared", run(prepared_commands, root)))
             lifetime_commands = [
                 args.lldb, "--batch", str(prepared),
                 "-o", "breakpoint set --file main.blood --line 40",
@@ -83,10 +87,10 @@ def main():
                 "-o", "frame variable",
                 "-o", "quit",
             ]
-            report["steps"].append(run(lifetime_commands, root))
+            report["steps"].append(named("lldb_lifetime", run(lifetime_commands, root)))
         release = root / "conformance.release.out"
         release_prepared = root / "conformance.release.prepared.out"
-        report["steps"].append(run([args.blood, "build", "--release", "--symbols", "-o", str(release)], root))
+        report["steps"].append(named("blood_release_build", run([args.blood, "build", "--release", "--symbols", "-o", str(release)], root)))
         if release.exists() and release.read_bytes()[:4] == b"\x7fELF":
             patch_elf_dwarf_language(release, release_prepared)
             release_commands = [
@@ -96,11 +100,12 @@ def main():
                 "-o", "frame variable",
                 "-o", "quit",
             ]
-            report["steps"].append(run(release_commands, root))
+            report["steps"].append(named("lldb_release_prepared", run(release_commands, root)))
     prepared_step = next((step for step in report["steps"]
                           if "conformance.prepared.out" in " ".join(step.get("command", []))), None)
     report["invariants"] = {
-        "raw_language_unknown": any("DW_AT_language\t(0xb100)" in step.get("stdout", "") for step in report["steps"]),
+        "raw_language_unknown": bool(re.search(r"DW_AT_language\s*\(0xb100\)", next((s.get("stdout", "") for s in report["steps"] if s.get("name") == "dwarfdump"), ""))),
+        "raw_frame_has_no_variables": not bool(re.search(r"\(Vec_|\(tuple\)|\(Shape\)|\(Option_", next((s.get("stdout", "") for s in report["steps"] if s.get("name") == "lldb_raw"), ""))),
         "prepared_frame_has_vec": bool(prepared_step and "(Vec_u64) nums" in prepared_step.get("stdout", "")),
         "prepared_frame_has_tuple": bool(prepared_step and "(tuple) tuple_b" in prepared_step.get("stdout", "")),
         "prepared_frame_has_opaque_enum": bool(prepared_step and "(Shape) shape = {}" in prepared_step.get("stdout", "")),
@@ -113,7 +118,7 @@ def main():
     }
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(args.output)
-    if any(step["returncode"] != 0 for step in report["steps"][:2]):
+    if any(step["returncode"] != 0 for step in report["steps"]):
         return 1
     return 0
 

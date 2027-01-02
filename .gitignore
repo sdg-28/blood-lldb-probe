@@ -5,7 +5,6 @@ fixtures/probe
 fixtures/target/
 tools/
 fixtures/probe.c11.out
-fixtures/probe.out
 conformance/conformance.out
 conformance/conformance.prepared.out
 conformance/conformance.release.out

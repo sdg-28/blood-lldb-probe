@@ -12,7 +12,7 @@
 ## 当前阻塞与待验证项
 
 - **Ubuntu 原始 ELF**：LLDB 18 将 Blood `DW_AT_language=0xb100` 标记为未知语言，原始 ELF 的 `frame variable` 与 `SBFrame.FindVariable` 均未返回局部变量。
-- **macOS `macos-15` 待实测**：推送更新后的 `.github/workflows/probe.yml` 后，分别以 `0.0.28` 和 `0.0.26` 触发 `workflow_dispatch`，验证 Apple LLDB 下 `SBFrame.GetVariables` / `FindVariable` 是否可用。
+- **macOS `macos-15` 已实测**：conformance workflow 的 Ubuntu 与 macOS 矩阵均成功，报告已归档。
 - **Windows 非权威环境**：本机缺少 Clang 16+ 与 Windows SDK，且 Blood `windows-x64` 为实验性支持，不作为阶段一 Go/No-Go 依据。
 
 ## 最新复测
@@ -42,9 +42,8 @@
 
 项目不再宣称 `str` formatter 空白，也不再宣称自动跨平台 patch。Bloodier 已覆盖 `str`，当前差异化定位是独立的复合类型 formatter、CLI/lldb-dap 复用，以及 Linux ELF 的显式 DWARF language workaround。公开查重暂未发现同类独立项目，但该判断仍应随 Bloodier、Blood 官方和 GitHub 上游更新复核。
 
-已核对官方相关 Issue。#7629 覆盖 `str`/带数据 enum 无成员，#12712 覆盖 `Vec`/tuple/slice 的 DWARF 类型错配。没有发现 `DW_AT_language=0xb100` 的直接报告，已将根因作为补充评论发布到 [#12712](https://github.com/anomalyco/blood/issues/12712)。
+已核对官方相关 Issue。#7629 覆盖 `str`/带数据 enum 无成员，#12712 覆盖 `Vec`/tuple/slice 的 DWARF 类型错配。没有发现 `DW_AT_language=0xb100` 的直接报告，已独立提交 [#13589](https://github.com/anomalyco/blood/issues/13589)。
 
 ## 决策门禁
 
-- 若 `macos-15` 可稳定暴露局部变量并读出原始字节，项目收窄并进入阶段二（macOS + CodeLLDB / `lldb-dap` 复合类型 formatter）；
-- 若 `macos-15` 也能在原始 ELF 上暴露局部变量，项目可进入阶段二并把 `prepare` 作为 Linux workaround；若 macOS 也失败，则保留 `prepare` 和上游 issue 草稿后停止 formatter 扩展。
+- macOS 与 Ubuntu workflow 已通过，项目保留 `prepare` 作为 Linux workaround，formatter 扩展仍需独立 ABI 证据。

@@ -21,6 +21,7 @@ class LayoutProfile:
         self.name = name
         self.string_size = string_size
         self.vec_fields = vec_fields
+        self.fingerprint = None
 
 
 PROFILES = {
@@ -34,7 +35,10 @@ ACTIVE_PROFILE = None
 
 def _raw(value, size):
     error = lldb.SBError()
-    data = value.GetData().ReadRawData(error, 0, size)
+    sbdata = value.GetData()
+    if not sbdata or not sbdata.IsValid():
+        return None, error
+    data = sbdata.ReadRawData(error, 0, size)
     if error.Fail() or len(data) != size:
         return None, error
     return data, error
@@ -60,6 +64,8 @@ def decode_str(value, profile):
     else:
         pointer, length, capacity = struct.unpack("<QQQ", raw)
         if not pointer:
+            if length == 0:
+                return '""'
             return UNKNOWN
         if not (capacity == (0xB0 << 56) or (tag < 0x80 and (capacity == 0 or length <= capacity))):
             return UNKNOWN

@@ -7,6 +7,7 @@ Never mutates the input binary in place.
 """
 
 import pathlib
+import shutil
 import struct
 import sys
 
@@ -199,6 +200,7 @@ def patch_elf_dwarf_language(src_path, dst_path, old_lang=BLOOD_LANG, new_lang=D
         pos = next_cu
 
     pathlib.Path(dst_path).write_bytes(raw)
+    shutil.copymode(src_path, dst_path)
     return patched_offsets
 
 

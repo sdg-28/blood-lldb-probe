@@ -19,4 +19,4 @@ The type collision and opaque-member observations are existing issues, so no dup
 
 ## Scope of the next probe
 
-The next fixture should test variables after their last use and run the same assertions on macOS LLDB. Any candidate report must remain distinct from #12712, #7629 and the generic behavior-difference coverage in [blood-anything](https://github.com/agnogad/blood-anything).
+The lifecycle fixture now tests a later breakpoint after the last use. Any candidate report must remain distinct from #12712, #7629 and the generic behavior-difference coverage in [blood-anything](https://github.com/agnogad/blood-anything).
